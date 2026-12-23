@@ -1,0 +1,92 @@
+<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ai Animation</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+body{margin:0;background:#171236;color:#f4f1ff;font:16px/1.6 system-ui,"Noto Sans Myanmar",sans-serif}
+main{max-width:640px;margin:auto;padding:16px}header{display:flex;align-items:center;gap:10px}header img{width:48px;border-radius:12px}h1{font-size:22px;margin:0;flex:1}
+button,input,select,textarea{font:inherit;border-radius:10px;border:1px solid #5a4bb0;background:#251d52;color:inherit;padding:10px;box-sizing:border-box}
+input,select,textarea{width:100%}label{display:block;margin-top:12px}button{cursor:pointer}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.on{background:#ffc531;color:#171236}
+.go{width:100%;background:#d6338a;border:0;margin-top:14px;font-weight:700}
+.row{display:flex;gap:8px;margin:12px 0}.row button{flex:1}
+article{border-top:1px solid #5a4bb0;padding:12px 0}pre{white-space:pre-wrap;font:14px/1.5 system-ui}
+dialog{background:#171236;color:inherit;border:1px solid #5a4bb0;border-radius:14px;width:min(90vw,420px);min-height:60vh}dialog[open]{display:flex;flex-direction:column}
+.by{margin-top:auto;align-self:flex-end;font-size:13px;color:#ffc531}
+</style></head><body><main>
+<header><img src="icon-192.png" alt=""><h1>Ai Animation</h1><button id="gear" aria-label="Settings">⚙️</button></header>
+<label>Title<input id="title" placeholder="ဥပမာ - မိုးရွာထဲက တောဟင်းချက်"></label>
+<div class="modes" id="modes"></div>
+<label>Style<select id="style"></select></label>
+<button class="go" id="go">Scene ၂၀ ထုတ်မယ်</button>
+<div class="row"><button id="copy">အားလုံး Copy</button><button id="save">TXT သိမ်းမယ်</button><button id="img">🖼 Image prompt</button></div>
+<div id="out"></div></main>
+<dialog id="set"><h2>Settings</h2>
+<label>ဇာတ်ကောင်ပုံစံ (အလွတ်ထားရင် mode အလိုက်သုံးမယ်)<textarea id="hero" rows="4"></textarea></label>
+<label>Ratio<select id="ratio"><option>9:16</option><option>16:9</option><option>1:1</option></select></label>
+<button id="close" class="go">သိမ်းပြီး ပိတ်မယ်</button><div class="by">powered by Salai Htang Bue</div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const STYLES={'Ghibli 3D':'Ghibli-inspired 3D painterly animation','Anime':'Anime style, clean cel shading, vivid painted backgrounds','3D Cartoon':'3D stylized cartoon, soft global illumination','Chibi':'cute chibi animation, big heads, pastel colors','Cinematic 3D':'cinematic 3D illustration, dramatic lighting','Realistic':'photorealistic cinematic footage'};
+const MODES={
+ASMR:'A gentle 19-year-old girl with warm skin, soft eyes, a loose low braid, bamboo rain hat, sage-green linen tunic and woven basket',
+Story:'A curious young boy with messy black hair, a yellow jacket and a small backpack',
+'Fruit Story':'A cheerful little mango character with big eyes and tiny arms and legs',
+'Animal Drama':'A small orange kitten with expressive green eyes and a red scarf',
+Documentary:'A wild animal native to the setting, behaving naturally'};
+// action | sound
+const COOK=`slides open a wooden door into a misty morning drizzle|wood sliding, drizzle on the roof
+walks a winding forest path, fingers brushing wet leaves|soft footsteps, raindrops on leaves
+kneels by a mossy riverbank and snaps fresh wild greens|crisp stem snaps
+plucks plump mushrooms from a mossy log|soft twisting pops
+steps barefoot into a clear pebble stream|babbling water, gentle sloshing
+lowers a bamboo trap and lifts it, water cascading out|bamboo clunk, rushing water
+tips the catch into a wooden bucket of river water|lively splash
+walks home across wet stepping stones|wet footsteps, bucket slosh
+lays the harvest on a thick chopping board|wooden thud, rustling greens
+lights dry twigs in a clay stove|match strike, crackling fire
+washes the greens in a ceramic basin|swishing water, drips
+slices mushrooms with an iron knife|rhythmic chopping
+crushes ginger and garlic in a stone mortar|deep pestle thumps
+pours golden oil into a hot clay pan|oil shimmering, faint hiss
+sears the main ingredient until golden|loud sizzle
+pours broth and lets the pot simmer|bubbling broth
+scatters fresh herbs into the pot|leaf rustle, soft steam hiss
+ladles the steaming soup into a clay bowl|liquid pour, ladle clink
+sets a low table beside the open window|bowls tapping on wood
+blows on the soup, sips and smiles as the rain falls|soft exhale, sip, rain`;
+const TALE=`wakes and looks out at the world of the story|birds, soft wind
+notices the first clue of something unusual|small chime
+prepares to set out|fabric rustle, zipper
+leaves home with determination|door creak, footsteps
+discovers a beautiful new place|open ambience
+meets a new friend|cheerful chirp
+shares a warm moment with the friend|soft laughter
+learns what the real goal is|low hum
+follows a narrow, winding path|steady steps
+faces a first obstacle|sudden thud
+tries and fails|stumble, sigh
+sits quietly, feeling discouraged|quiet wind
+receives help from the friend|gentle footsteps
+forms a clever new plan|light tapping
+moves forward bravely|quickening steps
+meets the biggest challenge as a storm gathers|thunder, rain
+makes one decisive effort|rush of wind, impact
+succeeds as warm light breaks through|bright swell of nature sounds
+returns home with the friend|calm footsteps
+rests peacefully at sunset, smiling|crickets, soft breath`;
+const SHOTS=['wide establishing shot, slow tilt down','tracking shot from behind','close-up, slow crane down','macro close-up, gentle push in','low-angle medium shot'];
+let mode='ASMR',text='';
+for(const m in MODES){const b=document.createElement('button');b.textContent=m;b.onclick=()=>{mode=m;[...$('modes').children].forEach(x=>x.className=x===b?'on':'')};$('modes').append(b)}
+$('modes').firstChild.className='on';
+for(const s in STYLES)$('style').add(new Option(s));
+const base=()=>{const t=$('title').value.trim();if(!t){alert('Title အရင်ရေးပါ');$('title').focus();return}
+return{t,head:`${STYLES[$('style').value]}, ${$('ratio').value}. ${$('hero').value.trim()||MODES[mode]}. Story theme: "${t}". Keep the same character, outfit and world in every scene.`}};
+async function copy(s,b){try{await navigator.clipboard.writeText(s)}catch(e){const a=document.createElement('textarea');a.value=s;document.body.append(a);a.select();document.execCommand('copy');a.remove()}const o=b.textContent;b.textContent='Copy ပြီး ✓';setTimeout(()=>b.textContent=o,1200)}
+function card(h,s){const a=document.createElement('article'),p=document.createElement('pre'),b=document.createElement('button');p.textContent=h+'\n'+s;b.textContent='Copy';b.onclick=()=>copy(p.textContent,b);a.append(p,b);$('out').append(a)}
+$('go').onclick=()=>{const x=base();if(!x)return;$('out').textContent='';
+text=(mode==='ASMR'?COOK:TALE).split('\n').map((l,i)=>{const[a,snd]=l.split('|'),h=`Scene ${i+1} (10s)`,body=`${x.head}\nAction: The character ${a}.\nCamera: ${SHOTS[i%5]}.\nSound: ${snd}. No music, no dialogue.`;card(h,body);return h+'\n'+body}).join('\n\n')};
+$('copy').onclick=e=>text?copy(text,e.target):alert('Scene အရင်ထုတ်ပါ');
+$('save').onclick=()=>{if(!text)return alert('Scene အရင်ထုတ်ပါ');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='prompts.txt';a.click()};
+$('img').onclick=()=>{const x=base();if(!x)return;$('out').textContent='';card('Image prompt',`${x.head} A single eye-catching key image, detailed, soft light, no text.`);$('out').scrollIntoView()};
+$('gear').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
